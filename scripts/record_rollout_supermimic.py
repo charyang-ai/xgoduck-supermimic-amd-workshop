@@ -60,6 +60,18 @@ SCHEDULE_CLASSROOM = (
     (5, (0.3, 0.0, 0.5), "arc"),
 )
 SCHEDULE = SCHEDULE_FULL
+GAIT_CMD = {name: cmd for _, cmd, name in SCHEDULE_FULL}
+
+
+def parse_custom_schedule(spec: str):
+    """Parse 'stand:2,+vx:5,+yaw:4' into ((2, cmd, 'stand'), (5, cmd, '+vx'), ...)."""
+    sched = []
+    for item in spec.split(","):
+        name, _, secs = item.strip().partition(":")
+        if name not in GAIT_CMD:
+            raise SystemExit(f"Unknown gait '{name}'. Choose from: {', '.join(GAIT_CMD)}")
+        sched.append((float(secs or 4), GAIT_CMD[name], name))
+    return tuple(sched)
 
 
 def wxyz_to_xyzw(q: torch.Tensor) -> torch.Tensor:
@@ -77,7 +89,8 @@ def main():
     p.add_argument("--hw-dr", action="store_true")
     p.add_argument("--out", required=True)
     p.add_argument("--meta", default="{}")
-    p.add_argument("--schedule", choices=["classroom", "full"], default="classroom")
+    p.add_argument("--schedule", choices=["classroom", "full", "custom"], default="classroom")
+    p.add_argument("--custom", default="", help="With --schedule custom: comma-separated gait:seconds, e.g. stand:2,+vx:5,+yaw:4")
     args = p.parse_args()
 
     torch.manual_seed(args.seed)
@@ -88,7 +101,10 @@ def main():
     mlib = MotionLib(args.clips, device=device)
     group_to_clip_idx = {g: i for i, g in enumerate(mlib.clip_groups)}
 
-    sched = SCHEDULE_CLASSROOM if args.schedule == "classroom" else SCHEDULE_FULL
+    if args.schedule == "custom":
+        sched = parse_custom_schedule(args.custom)
+    else:
+        sched = SCHEDULE_CLASSROOM if args.schedule == "classroom" else SCHEDULE_FULL
     steps = [int(round(s / 0.02)) for s, _, _ in sched]
     segment = np.repeat(np.arange(len(sched)), steps)
 
@@ -211,7 +227,9 @@ def main():
     for g, (s, c, name) in enumerate(sched):
         m = segment == g
         warm = m & (np.arange(len(segment)) >= np.argmax(m) + min(50, int(m.sum()) // 2))
-        print(f"  {name:6s} {str(c):>18s} mean vx,vy,wz {arrays['vel'][:, warm].mean(axis=(0, 1)).round(3).tolist()}")
+        mv = arrays["vel"][:, warm].mean(axis=(0, 1))
+        cmd_s = "(" + ", ".join(f"{v:+.1f}" for v in c) + ")"
+        print(f"  {name:6s} cmd {cmd_s:>18s}  measured vx {mv[0]:+.2f}  vy {mv[1]:+.2f}  wz {mv[2]:+.2f}")
     env.close()
 
 

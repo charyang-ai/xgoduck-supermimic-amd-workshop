@@ -1,6 +1,18 @@
 # XgoDuck SuperMimic: Bipedal Walking RL and Motion Imitation (Hands-On on a Single AMD ROCm GPU)
 
-A self-contained hands-on project for **AMD AI DevDay / ROCm developer workshops**. With just **one ROCm-capable AMD GPU**, attendees use a single Jupyter Notebook (`xgoduck_supermimic_lab_en.ipynb`) to train, from scratch, an omnidirectional walking and turning policy for the Luwu XgoDuck (MicroDuck configuration) 14-DoF bipedal robot. They then take the freshly trained model straight through a 256-environment closed-loop robustness evaluation, a side-by-side video render against a translucent reference motion, and a deployment-grade ONNX model check.
+A self-contained hands-on project for **AMD AI DevDay / ROCm developer workshops**. With just **one ROCm-capable AMD GPU**, attendees use a single Jupyter Notebook (`xgoduck_supermimic_lab_v2.ipynb`) to train, from scratch, an omnidirectional walking and turning policy for the Luwu XgoDuck (MicroDuck configuration) 14-DoF bipedal robot. Training runs in the background while attendees learn the theory and watch live curves; they then take their own model through a 256-environment closed-loop robustness evaluation, a side-by-side video render against a translucent reference motion, and a deployment-grade ONNX model check.
+
+### What's new in v2
+
+| Area | v1 | v2 |
+|---|---|---|
+| Pacing | Training cell blocks the kernel for 20 minutes; theory is read before anything runs | Training launches in the background; the theory sections, live curves, and a checkpoint quiz fill the training time |
+| Visualization | Final curves only, against iteration number | Re-runnable live monitor against wall-clock minutes with the reference run overlaid; evaluation bar charts; optional early-vs-final checkpoint video |
+| Interpreting results | Interpretation text with hard-coded numbers | Evaluation dashboard compares speed with each **reference clip's own speed** and generates the reading notes from the run's data |
+| Interaction | One 5-question quiz at the end | Three short checkpoints (during training, before evaluation, at the end); predictions written at launch and compared with results; group experiments and a leaderboard |
+| Robustness | Attendee runs and the bundled run shared one directory | Bundled run renamed `runs/reference_1g8c_8192_1200`; attendee runs get their own `runs/train_<experiment>_<iters>_<timestamp>/`, and only finished runs are picked up |
+| Replay | 52 s full schedule by default | 24 s classroom schedule by default, plus a `custom` schedule (e.g. sidestep only) |
+| Smoke test | Full raw log in the notebook | One line per iteration; full log in `runs/smoke_64x8/train.log` |
 
 ---
 
@@ -23,7 +35,7 @@ A self-contained hands-on project for **AMD AI DevDay / ROCm developer workshops
 | Noise-free closed-loop mean 14-joint imitation error (`MPJPE`) | **`1.74°`** (stand `0.95°`, left/right in-place turns `1.55° ~ 1.70°`, forward/backward walking `2.05° ~ 2.15°`) |
 | 52 s, 13 segments, all 8 gaits switched continuously without reset | **`0 / 8` falls** (all 8 hardware-randomized envs completed the switching sequence without a fall) |
 
-> *Conditions and source: All metrics above were measured with the official HLS1910 BAM servos, ±1.5° backlash, 23° stance, $\alpha=0.45$ action filter, 11% dropped control ticks, observation noise, and per-unit hardware domain randomization enabled. Full evaluation data is included in `runs/train_1g8c_8192_1200/eval_rt_hw.json` and `progress.jsonl`.*
+> *Conditions and source: All metrics above were measured with the official HLS1910 BAM servos, ±1.5° backlash, 23° stance, $\alpha=0.45$ action filter, 11% dropped control ticks, observation noise, and per-unit hardware domain randomization enabled. Full evaluation data is included in `runs/reference_1g8c_8192_1200/eval_rt_hw.json` and `progress.jsonl`.*
 
 ---
 
@@ -58,7 +70,7 @@ docker run --rm -it --name xgoduck-supermimic-lab \
   xgoduck-supermimic-rocm:latest
 ```
 
-After the container starts, the terminal prints an access URL with a token. Open `http://<host>:8888/lab/tree/xgoduck_supermimic_lab_en.ipynb?token=...` in a browser to begin.
+After the container starts, the terminal prints an access URL with a token. Open `http://<host>:8888/lab/tree/xgoduck_supermimic_lab_v2.ipynb?token=...` in a browser to begin.
 
 ### Option 2: One-click install in an existing ROCm + PyTorch environment
 
@@ -81,20 +93,36 @@ ssh -N -L 8899:127.0.0.1:8899 <username>@<lab-machine-address>
 
 ---
 
-## 4. Notebook Lab Flow and Time Budget
+## 4. Notebook Lab Flow and Instructor Run-of-Show
 
-`xgoduck_supermimic_lab_en.ipynb` follows the official ROCm tutorial conventions: background concepts come first, and every code cell has its own environment-locating logic (it can be run in order or tested cell by cell). Reading, instruction, and execution together take about **60 minutes** (of which cumulative machine compute is about **23 minutes**):
+Every code cell in `xgoduck_supermimic_lab_v2.ipynb` has its own environment-locating logic, so cells can be run in order or individually. Training runs as a background process; the notebook stays usable during the 20 minutes of training.
 
-| Section | Configuration | Measured machine time | What you do |
+### 60-minute core track
+
+| Time | Section | Machine time (measured on W7900D, v1) | What attendees do |
 |---|---|---:|---|
-| **1. Background (pre-reading)** | — | — | RL / MDP modeling, model-free PPO vs. SuperMimic analytic-gradient principles, real-robot alignment and hardware domain randomization |
-| **2. Environment setup and self-check** | ROCm + 8-gait reference library | ~2 s | Verify HIP / GPU / `OSMesa` offline rendering; plot periodic joint waveforms for forward walking and in-place turning |
-| **3. Smoke test** | `64 env × 8 iter` | ~19 s | Print the full raw log and verify the whole chain: physics sampling → 12-step world model → 20-step SHAC update → model saved to disk |
-| **4. Single-GPU training from scratch** | `8192 env × 1200 iter` | **~19.9 min** | Train a control policy for all 8 gaits from scratch on one GPU (one progress line every 50 iterations; if time is tight, set `TRAIN_ITERS` to `800` for a usable policy in about 13 minutes) |
-| **5. Closed-loop evaluation and replay** | `256 env × 20 s` + 52 s video | ~3 min | Run a robustness test from standstill on the freshly trained model, then render offline and play in the cell a video of the policy vs. a translucent cyan reference ghost (set `REPLAY_SCHEDULE="classroom"` for a quick 24 s highlight version) |
-| **6. Convergence diagnostics, ONNX check, and quiz** | Four-panel curves + `onnxruntime` | ~3 s | Plot four-panel convergence curves for this run, verify the exported `.onnx` numerical error (`< 1e-5`) and single-step inference latency, and complete a 5-question interactive quiz |
+| 0–5 min | Introduction, environment check | ~2 s | Verify HIP / GPU / `OSMesa` rendering |
+| 5–10 min | Reference motions, smoke test | ~19 s | Plot reference gait waveforms; run `64 env × 8 iter` end to end |
+| 10–12 min | Experiment choice, predictions, launch | — | Pick `EXPERIMENT`, fill in `PREDICTIONS`, launch `8192 env × 1200 iter` in the background |
+| 12–32 min | Background theory, live monitor, checkpoint quiz 1 | **~19.9 min** training | MDP framing, PPO vs. SuperMimic, reward and domain randomization; re-run the live curves; 4 questions |
+| 32–40 min | Prediction question, closed-loop evaluation, dashboard | part of ~3 min (eval + full replay) | `256 env × 20 s` evaluation; speed relative to the reference clips |
+| 40–48 min | Replay video | see above | 24 s classroom schedule by default; `custom` schedule for a closer look |
+| 48–55 min | Diagnostics, ONNX check, leaderboard | ~3 s | Curves vs. reference and predictions; `.onnx` error `< 1e-5` and latency |
+| 55–60 min | Summary, final quiz | — | 4 questions |
 
-> **Note:** The bundled `xgoduck_supermimic_lab_en.ipynb` and `runs/train_1g8c_8192_1200/` keep the outputs of one complete single-GPU run, including the embedded comparison video, so reviewers can browse all tables, curves, and videos offline without starting a GPU. When attendees run the training cell in class, new results are generated automatically.
+### 90-minute track
+
+Same as above, then after the replay each table launches one experiment (`no_hw_dr`, `horizon10`, `no_switch`, or a second `baseline` for a seed-to-seed comparison) for another ~20 minutes of training, works through diagnostics and the ONNX check meanwhile, evaluates its experiment, and reports its leaderboard row to the room. Keep 10 minutes for the share-out.
+
+### Instructor pre-flight checklist
+
+- [ ] Run the headless validation in section 5 on every lab machine (smoke test, evaluation, frame render) the day before. This also fills the Warp kernel cache (`.warp-cache/`), so the in-class smoke test does not wait for kernel compilation.
+- [ ] Confirm `rocm-smi` shows one free GPU per attendee seat and that nothing else is pinned to CPU cores 0–7.
+- [ ] Check that `ipywidgets` is installed in the kernel; without it the quizzes fall back to Markdown with collapsible answers.
+- [ ] Decide the group-experiment assignment for the 90-minute track and write it on the board.
+- [ ] If a machine fails mid-session, attendees can continue with the reference run: the dashboard, diagnostics, ONNX, and reference-video cells fall back to `runs/reference_1g8c_8192_1200` automatically.
+
+> **Note:** The bundled notebook keeps genuine outputs for the cells that do not need a GPU (reference motions, live monitor, evaluation dashboard, reference replay video, diagnostics, leaderboard), computed from `runs/reference_1g8c_8192_1200/`, plus the environment-check and ONNX-check outputs of the original W7900D run. GPU cells (smoke test, training, evaluation, replay) are saved without outputs and produce new results when attendees run them.
 
 ---
 
@@ -112,12 +140,12 @@ python3 scripts/run_workshop_train.py --gpu 0 --raw -- \
 # 2. Run the closed-loop evaluation (using the bundled 1200-iteration checkpoint, 256 envs × 20 s)
 HIP_VISIBLE_DEVICES=0 CUDA_VISIBLE_DEVICES=0 \
 LD_PRELOAD=/opt/rocm/lib/libamdhip64.so LD_LIBRARY_PATH=/opt/rocm/lib XGO_HIP_GRAPHS=0 \
-python3 scripts/eval_supermimic_walk.py runs/train_1g8c_8192_1200/checkpoints/model_1200.pt \
+python3 scripts/eval_supermimic_walk.py runs/reference_1g8c_8192_1200/checkpoints/model_1200.pt \
   --clips motions/clips.txt --per-group 32 --runtime --hw-dr --out /tmp/eval_check.json
 
 # 3. Render a single offline preview frame (verifies CPU MuJoCo OSMesa and bundled font rendering)
 MUJOCO_GL=osmesa python3 scripts/render_supermimic_video.py \
-  runs/train_1g8c_8192_1200/rollout_full.npz --preview --train-min 19.9 \
+  runs/reference_1g8c_8192_1200/rollout_full.npz --preview --train-min 19.9 \
   --frame 10.0 --out /tmp/frame_check.png
 ```
 
@@ -129,7 +157,7 @@ MUJOCO_GL=osmesa python3 scripts/render_supermimic_video.py \
 xgoduck-supermimic-amd-workshop/
 ├── README.md                              # Project overview, environment setup, and lab guide (this document)
 ├── Dockerfile                             # One-click image definition based on rocm/pytorch
-├── xgoduck_supermimic_lab_en.ipynb        # Main hands-on Jupyter Notebook (with pre-run output preview)
+├── xgoduck_supermimic_lab_v2.ipynb        # Main hands-on Jupyter Notebook (with pre-run output preview)
 ├── assets/
 │   ├── gait_overview_banner.png           # Overview of 6 representative gaits (closed-loop robot vs. translucent cyan reference)
 │   ├── wqy-microhei.ttc                   # Bundled open-source WenQuanYi Micro Hei CJK/Latin font (no extra font install in the container)
@@ -144,27 +172,29 @@ xgoduck-supermimic-amd-workshop/
 │   ├── setup_rocm_env.sh                  # One-click install for ROCm dependencies, Warp build, and patches
 │   ├── patch_mjwarp_rocm.py               # MJWarp 3.8.x ROCm HIP textureless ray-context compatibility patch
 │   ├── start_jupyter_lab.sh               # JupyterLab launcher that injects ROCm/Warp/OSMesa environment variables
-│   ├── workshop_env.py                    # Per-cell path and rendering-backend initialization for the notebook
+│   ├── workshop_env.py                    # Per-cell path and rendering-backend initialization; locates attendee and reference runs
+│   ├── workshop_monitor.py                # Background training launcher, live curves, evaluation dashboard, leaderboard
 │   ├── supermimic_walk_lib.py             # Environment wrapper, SE(2) differentiable world model, and policy/value networks
 │   ├── deploy_overlay.py                  # Luwu real-robot runtime alignment and per-unit hardware domain randomization
 │   ├── walk_protocol.py                   # 8 gaits × 32 envs closed-loop evaluation statistics protocol
 │   ├── train_supermimic_walk.py           # SuperMimic training entry point
 │   ├── run_workshop_train.py              # Classroom throttled-log and ROCm library preload wrapper
 │   ├── eval_supermimic_walk.py            # 256 envs × 20 s from-standstill closed-loop evaluation script
-│   ├── record_rollout_supermimic.py       # Continuous no-reset multi-gait switching rollout recorder
+│   ├── record_rollout_supermimic.py       # Continuous no-reset multi-gait switching rollout recorder (classroom / full / custom schedules)
 │   ├── render_supermimic_video.py         # Side-by-side renderer: policy robot + translucent cyan reference ghost
 │   ├── plot_style.py                      # Matplotlib CJK/Latin font style configuration
-│   └── supermimic_quiz.py                 # 5-question interactive classroom quiz (Jupyter widgets and CLI)
+│   └── supermimic_quiz.py                 # Checkpoint quiz bank (Jupyter widgets, Markdown fallback, and CLI)
 └── runs/
-    └── train_1g8c_8192_1200/              # A bundled sample of one single-GPU 1200-iteration run (for offline review and quick acceptance)
-        ├── checkpoints/model_1200.pt
-        ├── xgoduck_walk_supermimic_latest.onnx
-        ├── eval_rt_hw.json
-        ├── progress.jsonl
-        ├── rollout_full.npz
-        ├── replay_full_540p.mp4
-        ├── setup.json
-        └── FINISHED.json
+    ├── reference_1g8c_8192_1200/          # Bundled reference run: one single-GPU 1200-iteration run (offline review, fallback, comparison)
+    │   ├── checkpoints/model_1200.pt
+    │   ├── xgoduck_walk_supermimic_latest.onnx
+    │   ├── eval_rt_hw.json
+    │   ├── progress.jsonl
+    │   ├── rollout_full.npz
+    │   ├── replay_full_540p.mp4
+    │   ├── setup.json
+    │   └── FINISHED.json
+    └── train_<experiment>_<iters>_<time>/ # Created by each attendee training run (launch.json, console.log, train.log, checkpoints, ...)
 ```
 
 ---

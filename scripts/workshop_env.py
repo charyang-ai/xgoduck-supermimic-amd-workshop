@@ -35,18 +35,33 @@ def init_workshop() -> Path:
     return root
 
 
-def find_latest_train_run(root: Path) -> Path | None:
+REFERENCE_RUN = "reference_1g8c_8192_1200"
+
+
+def reference_run(root: Path) -> Path | None:
+    p = root / "runs" / REFERENCE_RUN
+    return p if p.is_dir() else None
+
+
+def find_latest_train_run(root: Path, finished_only: bool = True, fallback_to_reference: bool = True) -> Path | None:
+    """Return the newest attendee run under runs/train_*; fall back to the bundled reference run.
+
+    With finished_only=True, only runs that wrote FINISHED.json count, so an interrupted run is never
+    mistaken for a finished one.
+    """
     runs_dir = root / "runs"
-    if not runs_dir.is_dir():
-        return None
-    matches = [
-        p
-        for p in (*runs_dir.glob("train_*"), *runs_dir.glob("phase1_*"))
-        if p.is_dir() and ((p / "FINISHED.json").is_file() or (p / "progress.jsonl").is_file())
-    ]
-    if not matches:
-        return None
-    return sorted(matches, key=lambda p: p.stat().st_mtime)[-1]
+    matches = []
+    if runs_dir.is_dir():
+        for p in runs_dir.glob("train_*"):
+            done = (p / "FINISHED.json").is_file()
+            if p.is_dir() and (done or (not finished_only and (p / "progress.jsonl").is_file())):
+                matches.append(p)
+    if matches:
+        return sorted(matches, key=lambda p: p.stat().st_mtime)[-1]
+    ref = reference_run(root) if fallback_to_reference else None
+    if ref is not None:
+        print(f"[note] No finished training run of your own found; using the bundled reference run runs/{REFERENCE_RUN}.")
+    return ref
 
 
 find_latest_phase1_run = find_latest_train_run

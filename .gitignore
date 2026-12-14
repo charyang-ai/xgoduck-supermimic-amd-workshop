@@ -1,0 +1,6 @@
+__pycache__/
+.ipynb_checkpoints/
+.warp-cache/
+runs/train_*/
+runs/smoke_64x8/
+runs/ci_smoke/
