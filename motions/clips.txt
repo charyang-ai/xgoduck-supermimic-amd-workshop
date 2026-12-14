@@ -1,0 +1,8 @@
+00_stand.npz
+01_walk_fwd.npz
+02_walk_bwd.npz
+03_sidestep_left.npz
+04_sidestep_right.npz
+05_turn_left.npz
+06_turn_right.npz
+07_arc_left.npz

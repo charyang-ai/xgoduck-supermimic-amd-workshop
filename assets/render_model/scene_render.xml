@@ -1,0 +1,24 @@
+<mujoco model="xgoduck_render">
+  <!-- Render-only scene for replaying recorded MotrixSim rollouts (video/render_rollout.py); no physics runs here. -->
+  <include file="robot_walk_backlash_train.xml"/>
+  <statistic center="0 0 0.1" extent="0.6"/>
+  <visual>
+    <global offwidth="1920" offheight="1080" fovy="40"/>
+    <quality shadowsize="8192" offsamples="8"/>
+    <headlight diffuse="0.45 0.45 0.45" ambient="0.3 0.3 0.3" specular="0.05 0.05 0.05"/>
+    <map znear="0.01" zfar="60" haze="0.4"/>
+    <rgba haze="0.15 0.25 0.35 1"/>
+  </visual>
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="0.3 0.5 0.7" rgb2="0 0 0" width="512" height="3072"/>
+    <texture type="2d" name="groundplane" builtin="checker" mark="edge" rgb1="0.2 0.3 0.4" rgb2="0.1 0.2 0.3"
+             markrgb="0.8 0.8 0.8" width="300" height="300"/>
+    <material name="groundplane" texture="groundplane" texuniform="true" texrepeat="5 5" reflectance="0.15"/>
+  </asset>
+  <worldbody>
+    <!-- spotlight following the robot's centre of mass, so its shadow stays in the shadow map -->
+    <light name="key" mode="trackcom" pos="0.5 -0.35 1.5" dir="-0.33 0.23 -1" cutoff="50" exponent="2"
+           diffuse="0.75 0.75 0.75" specular="0.2 0.2 0.2" castshadow="true"/>
+    <geom name="floor" size="0 0 0.05" type="plane" material="groundplane"/>
+  </worldbody>
+</mujoco>

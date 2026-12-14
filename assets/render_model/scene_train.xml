@@ -1,0 +1,9 @@
+<mujoco model="xgoduck_walk_train">
+  <!-- Official Mjlab-Velocity-Flat-XgoDuck physics: 200 Hz, implicitfast, pyramidal Newton. -->
+  <include file="robot_walk_backlash_train.xml"/>
+  <option timestep="0.005" integrator="implicitfast" cone="pyramidal" solver="Newton"
+          iterations="10" ls_iterations="20" tolerance="1e-8" ls_tolerance="0.01"/>
+  <worldbody>
+    <geom name="floor" size="0 0 0.05" type="plane"/>
+  </worldbody>
+</mujoco>

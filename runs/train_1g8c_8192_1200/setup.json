@@ -1,0 +1,23 @@
+{
+  "clips": "motions/clips.txt",
+  "num_clips": 8,
+  "clip_names": [
+    "00_stand",
+    "01_walk_fwd",
+    "02_walk_bwd",
+    "03_sidestep_left",
+    "04_sidestep_right",
+    "05_turn_left",
+    "06_turn_right",
+    "07_arc_left"
+  ],
+  "world_size": 1,
+  "num_envs_per_rank": 8192,
+  "total_envs": 8192,
+  "iterations": 1200,
+  "budget_s": 900.0,
+  "wm_only_iters": 120,
+  "wm_window": 12,
+  "horizon": 20,
+  "hw_dr": true
+}

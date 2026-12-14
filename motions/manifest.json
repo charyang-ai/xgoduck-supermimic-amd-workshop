@@ -1,0 +1,137 @@
+{
+  "teacher": "xgoduck_walk_hwdr_E1200.onnx",
+  "steps": 1100,
+  "fps": 50.0,
+  "home_deg": 23.0,
+  "alpha": 0.45,
+  "clips": {
+    "stand": {
+      "file": "00_stand.npz",
+      "cmd": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "fell": false,
+      "mean_v": [
+        0.0001,
+        -0.0002,
+        -0.0013
+      ],
+      "tilt_mean_deg": 1.38,
+      "action_rate_rms": 0.005
+    },
+    "+vx": {
+      "file": "01_walk_fwd.npz",
+      "cmd": [
+        0.3,
+        0.0,
+        0.0
+      ],
+      "fell": false,
+      "mean_v": [
+        0.2332,
+        -0.0053,
+        -0.0199
+      ],
+      "tilt_mean_deg": 2.31,
+      "action_rate_rms": 0.0895
+    },
+    "-vx": {
+      "file": "02_walk_bwd.npz",
+      "cmd": [
+        -0.3,
+        0.0,
+        0.0
+      ],
+      "fell": false,
+      "mean_v": [
+        -0.2757,
+        -0.0009,
+        0.0541
+      ],
+      "tilt_mean_deg": 2.95,
+      "action_rate_rms": 0.106
+    },
+    "+vy": {
+      "file": "03_sidestep_left.npz",
+      "cmd": [
+        0.0,
+        0.2,
+        0.0
+      ],
+      "fell": false,
+      "mean_v": [
+        0.0215,
+        0.0578,
+        -0.0042
+      ],
+      "tilt_mean_deg": 1.79,
+      "action_rate_rms": 0.0716
+    },
+    "-vy": {
+      "file": "04_sidestep_right.npz",
+      "cmd": [
+        0.0,
+        -0.2,
+        0.0
+      ],
+      "fell": false,
+      "mean_v": [
+        0.0142,
+        -0.0458,
+        0.0347
+      ],
+      "tilt_mean_deg": 1.87,
+      "action_rate_rms": 0.0692
+    },
+    "+yaw": {
+      "file": "05_turn_left.npz",
+      "cmd": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "fell": false,
+      "mean_v": [
+        0.0135,
+        -0.0128,
+        0.8456
+      ],
+      "tilt_mean_deg": 2.15,
+      "action_rate_rms": 0.0678
+    },
+    "-yaw": {
+      "file": "06_turn_right.npz",
+      "cmd": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "fell": false,
+      "mean_v": [
+        0.0096,
+        0.0174,
+        -0.8715
+      ],
+      "tilt_mean_deg": 2.16,
+      "action_rate_rms": 0.0634
+    },
+    "arc": {
+      "file": "07_arc_left.npz",
+      "cmd": [
+        0.3,
+        0.0,
+        0.5
+      ],
+      "fell": false,
+      "mean_v": [
+        0.2256,
+        -0.0122,
+        0.3268
+      ],
+      "tilt_mean_deg": 2.45,
+      "action_rate_rms": 0.0858
+    }
+  }
+}
